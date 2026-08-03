@@ -13,7 +13,7 @@
 
   <!-- ==================== شاشة تسجيل الدخول ==================== -->
   <div id="login-screen" class="login-screen">
-    <form id="login-form" class="login-card">
+    <form id="login-form" class="login-card" onsubmit="return doLogin(event)">
       <div class="login-logo">🛡️</div>
       <h1>لوحة تحكم DARK STORE</h1>
       <p class="login-sub">أدخل بيانات الدخول للمتابعة</p>
@@ -81,6 +81,29 @@
       <img id="modal-img" src="" alt="الإيصال" />
     </div>
   </div>
+
+  <!-- ⚠️ غيّر كلمة السر من هنا (النقطة الوحيدة لتغيير بيانات الدخول) -->
+  <script>
+    window.ADMIN_LOGIN = { user: "admin", pass: "admin123" };
+
+    // دخول احتياطي يعمل حتى لو admin.js لم يُحمّل — يمنع الصفحة من إعادة التحميل
+    window.doLogin = window.doLogin || function (e) {
+      e.preventDefault();
+      var u = (document.getElementById("login-user").value || "").trim();
+      var p = document.getElementById("login-pass").value || "";
+      var err = document.getElementById("login-error");
+      if (u === window.ADMIN_LOGIN.user && p === window.ADMIN_LOGIN.pass) {
+        try { localStorage.setItem("darkstore_admin", "1"); } catch (e2) {}
+        document.getElementById("login-screen").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+        if (window.__initAdmin) { window.__initAdmin(); }
+        else { err.textContent = "⚠️ admin.js لم يُحمّل — تأكد من رفع ملف admin.js مع index.html"; }
+      } else {
+        err.textContent = "❌ بيانات الدخول غير صحيحة";
+      }
+      return false;
+    };
+  </script>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="admin.js"></script>

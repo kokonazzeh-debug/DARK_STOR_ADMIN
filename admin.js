@@ -7,13 +7,22 @@
 const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
 const SUPABASE_ANON_KEY = "YOUR-ANON-KEY";
 
-// ⚠️ غيّر بيانات الدخول الخاصة بك
-const ADMIN_USER = "admin";
-const ADMIN_PASS = "admin123";
+// ⚠️ بيانات الدخول موجودة في index.html (أول سطر سكربت) — غيّرها من هناك
+const ADMIN_USER = (window.ADMIN_LOGIN && window.ADMIN_LOGIN.user) || "admin";
+const ADMIN_PASS = (window.ADMIN_LOGIN && window.ADMIN_LOGIN.pass) || "admin123";
 
-const supabase = window.supabase
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+// تهيئة Supabase محمية — لو فشلت لأي سبب لا ينهار باقي الملف
+let supabase = null;
+try {
+  supabase = window.supabase
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+} catch (e) {
+  console.warn("Supabase init failed:", e);
+  supabase = null;
+}
+const SUPABASE_READY =
+  supabase && !SUPABASE_URL.includes("YOUR-PROJECT") && !SUPABASE_ANON_KEY.includes("YOUR-ANON");
 
 /* ==================== أدوات مساعدة ==================== */
 function esc(s) {
@@ -52,15 +61,16 @@ function refreshAll() {
   loadPayments();
   loadGames();
 }
+window.__initAdmin = refreshAll;
 
 /* ==================== تسجيل الدخول / الخروج ==================== */
-function bindAuth() {
-  document.getElementById("login-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const user = document.getElementById("login-user").value.trim();
-    const pass = document.getElementById("login-pass").value;
-    const err = document.getElementById("login-error");
-
+// doLogin يستخدم من onsubmit في index.html — حتى لو فشل أي إعداد آخر، الدخول يعمل
+function doLogin(e) {
+  e.preventDefault();
+  const user = document.getElementById("login-user").value.trim();
+  const pass = document.getElementById("login-pass").value;
+  const err = document.getElementById("login-error");
+  try {
     if (user === ADMIN_USER && pass === ADMIN_PASS) {
       localStorage.setItem("darkstore_admin", "1");
       err.textContent = "";
@@ -69,8 +79,14 @@ function bindAuth() {
     } else {
       err.textContent = "❌ بيانات الدخول غير صحيحة";
     }
-  });
+  } catch (ex) {
+    console.error(ex);
+    err.textContent = "⚠️ حدث خطأ غير متوقع — افتح F12 وأرسل لنا رسالة الخطأ";
+  }
+  return false;
+}
 
+function bindAuth() {
   document.getElementById("logout-btn").addEventListener("click", () => {
     localStorage.removeItem("darkstore_admin");
     showApp(false);
